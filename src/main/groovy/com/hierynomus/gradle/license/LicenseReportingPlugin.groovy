@@ -23,6 +23,7 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.plugins.ReportingBasePlugin
+import org.gradle.api.reporting.ReportingExtension
 
 class LicenseReportingPlugin implements Plugin<Project> {
     static final String DOWNLOAD_LICENSES_TASK_NAME = 'downloadLicenses'
@@ -39,16 +40,16 @@ class LicenseReportingPlugin implements Plugin<Project> {
         this.project = project
         project.plugins.apply(ReportingBasePlugin)
         // Create a single task to run all license checks and reformattings
-        downloadLicenseTask = project.tasks.create(DOWNLOAD_LICENSES_TASK_NAME, DownloadLicenses)
+        downloadLicenseTask = project.tasks.register(DOWNLOAD_LICENSES_TASK_NAME, DownloadLicenses).get()
 
         downloadLicenseTask.group = "License"
         downloadLicenseTask.description = "Generates reports on your runtime dependencies."
         downloadLicensesExtension = createDownloadLicensesExtension()
 
 
-        project.tasks.withType(DownloadLicenses) { DownloadLicenses task ->
-            project.logger.info("Applying defaults to download task: ${task.path}");
-            configureTaskDefaults(task)
+        project.tasks.withType(DownloadLicenses).configureEach {
+            project.logger.info("Applying defaults to download task: ${it.path}");
+            configureTaskDefaults(it)
         }
     }
 
@@ -60,9 +61,9 @@ class LicenseReportingPlugin implements Plugin<Project> {
     protected DownloadLicensesExtension createDownloadLicensesExtension() {
         downloadLicensesExtension = project.extensions.create(DOWNLOAD_LICENSES_TASK_NAME, DownloadLicensesExtension)
 
-        def html = new LicensesReport(enabled: true, destination: { -> "${project.reporting.baseDir.path}/license" })
-        def xml = new LicensesReport(enabled: true, destination: { -> "${project.reporting.baseDir.path}/license" })
-        def json = new LicensesReport(enabled: true, destination: { -> "${project.reporting.baseDir.path}/license" })
+        def html = new LicensesReport(enabled: true, destination: { -> "${project.reporting.baseDirectory.getAsFile().get()}/license" })
+        def xml = new LicensesReport(enabled: true, destination: { -> "${project.reporting.baseDirectory.getAsFile().get()}/license" })
+        def json = new LicensesReport(enabled: true, destination: { -> "${project.reporting.baseDirectory.getAsFile().get()}/license" })
 
         downloadLicensesExtension.with {
             // Default for extension
@@ -95,10 +96,10 @@ class LicenseReportingPlugin implements Plugin<Project> {
             reportByLicenseType = { downloadLicensesExtension.reportByLicenseType }
             reportByDependencyFileName = { downloadLicensesExtension.reportByDependencyFileName }
             reportByLicenseFileName = { downloadLicensesExtension.reportByLicenseFileName }
-            includeProjectDependencies = {downloadLicensesExtension.includeProjectDependencies}
-            ignoreFatalParseErrors = {downloadLicensesExtension.ignoreFatalParseErrors}
+            includeProjectDependencies = { downloadLicensesExtension.includeProjectDependencies }
+            ignoreFatalParseErrors = { downloadLicensesExtension.ignoreFatalParseErrors }
             licenses = { downloadLicensesExtension.licenses }
-            aliases = {downloadLicensesExtension.aliases }
+            aliases = { downloadLicensesExtension.aliases }
             xml = { downloadLicensesExtension.report.xml.enabled }
             html = { downloadLicensesExtension.report.html.enabled }
             json = { downloadLicensesExtension.report.json.enabled }

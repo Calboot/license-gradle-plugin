@@ -16,7 +16,6 @@
 package nl.javadude.gradle.plugins.license
 
 import nebula.test.IntegrationSpec
-import org.gradle.testkit.runner.GradleRunner
 
 class DownloadLicensesTestKitSpec extends IntegrationSpec {
     def "Should correctly take project.buildDir into account for generated reports"() {

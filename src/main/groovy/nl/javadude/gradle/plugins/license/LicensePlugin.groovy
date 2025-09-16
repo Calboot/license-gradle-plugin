@@ -16,7 +16,7 @@
 package nl.javadude.gradle.plugins.license
 
 import com.hierynomus.gradle.license.LicenseBasePlugin
-import com.hierynomus.gradle.license.LicenseReportingPlugin;
+import com.hierynomus.gradle.license.LicenseReportingPlugin
 import com.hierynomus.gradle.license.tasks.LicenseCheck
 import com.hierynomus.gradle.license.tasks.LicenseFormat
 import org.gradle.api.Plugin
@@ -27,13 +27,14 @@ import org.gradle.api.plugins.JavaBasePlugin
 class LicensePlugin implements Plugin<Project> {
     protected Task baseCheckTask
     protected Task baseFormatTask
+
     @Override
     void apply(Project project) {
         project.apply plugin: LicenseBasePlugin
         project.apply plugin: LicenseReportingPlugin
 
-        baseCheckTask = project.task(LicenseBasePlugin.LICENSE_TASK_BASE_NAME)
-        baseFormatTask = project.task(LicenseBasePlugin.FORMAT_TASK_BASE_NAME)
+        baseCheckTask = project.tasks.register(LicenseBasePlugin.LICENSE_TASK_BASE_NAME).get()
+        baseFormatTask = project.tasks.register(LicenseBasePlugin.FORMAT_TASK_BASE_NAME).get()
 
         baseCheckTask.group = baseFormatTask.group = "License"
         baseCheckTask.description = "Checks for header consistency."
@@ -41,7 +42,7 @@ class LicensePlugin implements Plugin<Project> {
 
         // Add license checking into check lifecycle, since its a type of code quality plugin
 
-        project.plugins.withType(JavaBasePlugin) {
+        project.plugins.withType(JavaBasePlugin).configureEach {
             linkTasks(project)
         }
 
@@ -51,11 +52,11 @@ class LicensePlugin implements Plugin<Project> {
     }
 
     private void linkTasks(Project project) {
-        project.tasks[JavaBasePlugin.CHECK_TASK_NAME].dependsOn baseCheckTask
-        project.tasks.withType(LicenseCheck) { lt ->
+        project.tasks.named(JavaBasePlugin.CHECK_TASK_NAME).get().dependsOn baseCheckTask
+        project.tasks.withType(LicenseCheck).configureEach { lt ->
             baseCheckTask.dependsOn lt
         }
-        project.tasks.withType(LicenseFormat) { lt ->
+        project.tasks.withType(LicenseFormat).configureEach { lt ->
             baseFormatTask.dependsOn lt
         }
     }

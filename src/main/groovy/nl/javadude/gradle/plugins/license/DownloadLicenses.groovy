@@ -15,116 +15,138 @@
  */
 package nl.javadude.gradle.plugins.license
 
-import org.gradle.api.DefaultTask
+import org.gradle.api.Project
 import org.gradle.api.internal.ConventionTask
-import org.gradle.api.tasks.*
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.TaskAction
 
 import static nl.javadude.gradle.plugins.license.DownloadLicensesExtension.license
 
 /**
  * Task for downloading dependency licenses and generating reports.
  */
-public class DownloadLicenses extends ConventionTask {
+class DownloadLicenses extends ConventionTask {
 
     /**
      * Custom license mapping that overrides existent if needed.
      */
-    @Input Map<Object, Object> licenses
+    @Input
+    Map<Object, Object> licenses
 
     /**
      * Aliases for licences that has different names spelling.
      */
-    @Input Map<Object, List<Object>> aliases
+    @Input
+    Map<Object, List<Object>> aliases
 
     /**
      * Generate report for each dependency.
      */
-    @Input boolean reportByDependency
+    @Input
+    boolean reportByDependency
 
     /**
      * Generate report for each license type.
      */
-    @Input boolean reportByLicenseType
+    @Input
+    boolean reportByLicenseType
 
     /**
      * Include project dependencies in reports.
      */
-    @Input boolean includeProjectDependencies
+    @Input
+    boolean includeProjectDependencies
 
     /**
      * Ignore fatal errors when parsing POMs of transitive dependencies.
      */
-    @Input boolean ignoreFatalParseErrors
+    @Input
+    boolean ignoreFatalParseErrors
 
     /**
      * List of dependencies that will be omitted in the report.
      */
-    @Input List<String> excludeDependencies
+    @Input
+    List<String> excludeDependencies
 
     /**
      * Output directory for xml reports.
      */
-    @OutputDirectory File xmlDestination
+    @OutputDirectory
+    File xmlDestination
 
     /**
      * Output directory for html reports.
      */
-    @OutputDirectory File htmlDestination
+    @OutputDirectory
+    File htmlDestination
 
     /**
      * Output directory for json reports.
      */
-    @OutputDirectory File jsonDestination
+    @OutputDirectory
+    File jsonDestination
 
     /**
      * File name for reports by dependency.
      */
-    @Input String reportByDependencyFileName
+    @Input
+    String reportByDependencyFileName
 
     /**
      * File name for reports by license.
      */
-    @Input String reportByLicenseFileName
+    @Input
+    String reportByLicenseFileName
 
     /**
      * Is xml reports are enabled.
      */
-    @Input boolean xml
+    @Input
+    boolean xml
 
     /**
      * Is html reports are enabled.
      */
-    @Input boolean html
+    @Input
+    boolean html
 
     /**
      * Are json reports enabled.
      */
-    @Input boolean json
+    @Input
+    boolean json
 
     /**
      * The dependency configuration to report on.
      */
-    @Input String dependencyConfiguration
+    @Input
+    String dependencyConfiguration
+
+    @Internal
+    final Project proj = project
 
     @TaskAction
     def downloadLicenses() {
         if (!enabled || (!isReportByDependency() && !isReportByLicenseType())
-           || (!isXml() && !isHtml() && !isJson())) {
+                || (!isXml() && !isHtml() && !isJson())) {
             didWork = false;
-            return;
+            return
         }
 
         // Lazy dependency resolving
         def dependencyLicensesSet = {
-            def licenseResolver = new LicenseResolver(project: project,
-                                                      includeProjectDependencies: getIncludeProjectDependencies(),
-                                                      ignoreFatalParseErrors: getIgnoreFatalParseErrors(),
-                                                      aliases: aliases.collectEntries {
-                                                          new MapEntry(resolveAliasKey(it.key), it.value)
-                                                      },
-                                                      licenses: getLicenses(),
-                                                      dependenciesToIgnore: excludeDependencies,
-                                                      dependencyConfiguration: dependencyConfiguration)
+            def licenseResolver = new LicenseResolver(project: proj,
+                    includeProjectDependencies: getIncludeProjectDependencies(),
+                    ignoreFatalParseErrors: getIgnoreFatalParseErrors(),
+                    aliases: aliases.collectEntries {
+                        new MapEntry(resolveAliasKey(it.key), it.value)
+                    },
+                    licenses: getLicenses(),
+                    dependenciesToIgnore: excludeDependencies,
+                    dependencyConfiguration: dependencyConfiguration)
             licenseResolver.provideLicenseMap4Dependencies()
         }.memoize()
 
@@ -133,15 +155,15 @@ public class DownloadLicenses extends ConventionTask {
 
         // Generate report that groups dependencies
         if (isReportByDependency()) {
-            if(isHtml()) {
+            if (isHtml()) {
                 reporter().generateHTMLReport4DependencyToLicense(
                         dependencyLicensesSet(), getReportByDependencyFileName() + ".html")
             }
-            if(isXml()) {
+            if (isXml()) {
                 reporter().generateXMLReport4DependencyToLicense(
                         dependencyLicensesSet(), getReportByDependencyFileName() + ".xml")
             }
-            if(isJson()) {
+            if (isJson()) {
                 reporter().generateJSONReport4DependencyToLicense(
                         dependencyLicensesSet(), getReportByDependencyFileName() + ".json")
             }
@@ -149,23 +171,23 @@ public class DownloadLicenses extends ConventionTask {
 
         // Generate report that groups licenses
         if (isReportByLicenseType()) {
-            if(isHtml()) {
+            if (isHtml()) {
                 reporter().generateHTMLReport4LicenseToDependency(
                         dependencyLicensesSet(), getReportByLicenseFileName() + ".html")
             }
-            if( isXml()) {
+            if (isXml()) {
                 reporter().generateXMLReport4LicenseToDependency(
                         dependencyLicensesSet(), getReportByLicenseFileName() + ".xml")
             }
-            if(isJson()) {
+            if (isJson()) {
                 reporter().generateJSONReport4LicenseToDependency(
                         dependencyLicensesSet(), getReportByLicenseFileName() + ".json")
             }
         }
     }
 
-    LicenseMetadata resolveAliasKey(key) {
-        if(key instanceof String) {
+    static LicenseMetadata resolveAliasKey(key) {
+        if (key instanceof String) {
             license(key)
         } else {
             key

@@ -54,7 +54,7 @@ class DependencyMetadata {
      * @return license metadata list is empty or not
      */
     boolean hasLicense() {
-       !licenseMetadataList.empty
+        !licenseMetadataList.empty
     }
 
     /**

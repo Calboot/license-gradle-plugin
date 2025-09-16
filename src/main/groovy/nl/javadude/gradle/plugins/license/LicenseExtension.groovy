@@ -16,9 +16,11 @@
 package nl.javadude.gradle.plugins.license
 
 import nl.javadude.gradle.plugins.license.header.HeaderDefinitionBuilder
+import org.gradle.api.Action
 import org.gradle.api.DomainObjectCollection
 import org.gradle.api.NamedDomainObjectContainer
 import org.gradle.api.tasks.SourceSet
+
 /**
  * Extension in the license namespace, which drives the License tasks.
  *
@@ -94,35 +96,33 @@ class LicenseExtension {
         internalMappings.putAll(provided)
     }
 
-    void mapping(Closure closure) {
-        Map<String,String> tmpMap = new HashMap<String,String>()
-        closure.delegate = tmpMap
-        closure.resolveStrategy = Closure.DELEGATE_FIRST
-        closure()
+    void mapping(Action<Map<String, String>> action) {
+        Map<String, String> tmpMap = new HashMap<String, String>()
+        action.execute(tmpMap)
         internalMappings.putAll(tmpMap)
     }
 
     void exclude(String pattern) {
-      excludePatterns.add(pattern)
+        excludePatterns.add(pattern)
     }
 
     void excludes(Collection<String> patterns) {
-      excludePatterns.addAll(patterns)
+        excludePatterns.addAll(patterns)
     }
 
     void include(String pattern) {
-      includePatterns.add(pattern)
+        includePatterns.add(pattern)
     }
 
     void includes(Collection<String> patterns) {
-      includePatterns.addAll(patterns)
+        includePatterns.addAll(patterns)
     }
 
     def headerDefinitions(final Closure configureHeaderDefinition) {
-      headerDefinitions.configure(configureHeaderDefinition)
+        headerDefinitions.configure(configureHeaderDefinition)
     }
 
     void headerDefinition(HeaderDefinitionBuilder definition) {
-      headerDefinitions.add(definition)
+        headerDefinitions.add(definition)
     }
 }

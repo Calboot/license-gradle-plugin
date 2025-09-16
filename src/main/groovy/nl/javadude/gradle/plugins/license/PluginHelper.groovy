@@ -25,8 +25,8 @@ class PluginHelper {
         try {
             def pluginClass = Class.forName(pluginClassName)
             // Will most likely throw a ClassNotFoundException
-            project.plugins.withType(pluginClass, configureAction)
-        } catch(ClassNotFoundException nfe) {
+            project.plugins.withType((Class<? extends Plugin>) pluginClass).configureEach(configureAction)
+        } catch (ClassNotFoundException ignored) {
             // do nothing
         }
     }

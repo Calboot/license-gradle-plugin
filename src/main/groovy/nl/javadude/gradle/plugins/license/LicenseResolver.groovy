@@ -15,14 +15,19 @@
  */
 package nl.javadude.gradle.plugins.license
 
-import groovy.util.slurpersupport.GPathResult
+import groovy.xml.XmlSlurper
+import groovy.xml.slurpersupport.GPathResult
+
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
 import org.gradle.api.artifacts.Dependency
 import org.gradle.api.artifacts.FileCollectionDependency
+import org.gradle.api.artifacts.ResolveException
 import org.gradle.api.artifacts.ResolvedArtifact
 import org.gradle.api.logging.Logger
 import org.gradle.api.logging.Logging
+import org.xml.sax.SAXParseException
+import org.xml.sax.helpers.DefaultHandler
 
 import java.util.regex.Pattern
 
@@ -53,9 +58,9 @@ class LicenseResolver {
      *
      * @return set with licenses
      */
-    public Set<DependencyMetadata> provideLicenseMap4Dependencies() {
+    Set<DependencyMetadata> provideLicenseMap4Dependencies() {
         Set<DependencyMetadata> licenseSet = new HashSet<DependencyMetadata>()
-        def subprojects = project.rootProject.subprojects.groupBy { Project p -> "$p.group:$p.name:$p.version".toString()}
+        def subprojects = project.rootProject.subprojects.groupBy { Project p -> "$p.group:$p.name:$p.version".toString() }
         project.logger.info("Found subprojects: $subprojects")
 
         Set<Project> projects = new HashSet<Project>()
@@ -65,68 +70,68 @@ class LicenseResolver {
         projects.each {
             p ->
 
-            // Resolve each dependency
-            resolveProjectDependencies(p).each {
-                rd ->
-                String dependencyDesc = "$rd.moduleVersion.id.group:$rd.moduleVersion.id.name:$rd.moduleVersion.id.version".toString()
-                Map.Entry licenseEntry = licenses.find {
-                    dep ->
-                    if(dep.key instanceof String) {
-                        dep.key == dependencyDesc
-                    } else if (dep.key instanceof DependencyGroup) {
-                        rd.moduleVersion.id.group == dep.key.group
-                    }
-                }
-                if (licenseEntry != null) {
-                    def license = licenseEntry.value
-                    def licenseMetadata = license instanceof String ? DownloadLicensesExtension.license(license) : license
-                    licenseSet << new DependencyMetadata(
-                            dependency: dependencyDesc, dependencyFileName: rd.file.name, licenseMetadataList: [ licenseMetadata ]
-                    )
-                } else {
-                    Closure<DependencyMetadata> dependencyMetadata = {
-                        if(!subprojects[dependencyDesc]) {
-                            def depMetadata = retrieveLicensesForDependency(p, dependencyDesc)
-                            depMetadata.dependencyFileName = rd.file.name
-                            depMetadata
-                        } else {
-                            noLicenseMetaData(dependencyDesc, rd.file.name)
+                // Resolve each dependency
+                resolveProjectDependencies(p).each {
+                    rd ->
+                        String dependencyDesc = "$rd.moduleVersion.id.group:$rd.moduleVersion.id.name:$rd.moduleVersion.id.version".toString()
+                        Map.Entry licenseEntry = licenses.find {
+                            dep ->
+                                if (dep.key instanceof String) {
+                                    dep.key == dependencyDesc
+                                } else if (dep.key instanceof DependencyGroup) {
+                                    rd.moduleVersion.id.group == dep.key.group
+                                }
                         }
-                    }
-
-                    licenseSet << dependencyMetadata()
-                }
-            }
-
-            provideFileDependencies(p).each {
-                fileDependency ->
-                    Closure<DependencyMetadata> licenseMetadata = {
-                        if (licenses.containsKey(fileDependency)) {
-                            def license = licenses[fileDependency]
-                            LicenseMetadata licenseMetadata = license instanceof String ? DownloadLicensesExtension.license(license) : license
-                            def alias = aliases.find {
-                                aliasEntry ->
-                                    aliasEntry.value.any {
-                                        aliasElem ->
-                                            if (aliasElem instanceof String) {
-                                                return aliasElem == licenseMetadata.licenseName
-                                            } else if(aliasElem instanceof LicenseMetadata) {
-                                                return aliasElem == licenseMetadata
-                                            }
-
-                                    }
-                            }
-                            if (alias) {
-                                licenseMetadata = alias.key
-                            }
-                            new DependencyMetadata(dependency: fileDependency, dependencyFileName: fileDependency, licenseMetadataList: [licenseMetadata])
+                        if (licenseEntry != null) {
+                            def license = licenseEntry.value
+                            def licenseMetadata = license instanceof String ? DownloadLicensesExtension.license(license) : license
+                            licenseSet << new DependencyMetadata(
+                                    dependency: dependencyDesc, dependencyFileName: rd.file.name, licenseMetadataList: [licenseMetadata]
+                            )
                         } else {
-                            noLicenseMetaData(fileDependency, fileDependency)
-                        }
-                    }
+                            Closure<DependencyMetadata> dependencyMetadata = {
+                                if (!subprojects[dependencyDesc]) {
+                                    def depMetadata = retrieveLicensesForDependency(p, dependencyDesc)
+                                    depMetadata.dependencyFileName = rd.file.name
+                                    depMetadata
+                                } else {
+                                    noLicenseMetaData(dependencyDesc, rd.file.name)
+                                }
+                            }
 
-                    licenseSet << licenseMetadata()
-            }
+                            licenseSet << dependencyMetadata()
+                        }
+                }
+
+                provideFileDependencies(p).each {
+                    fileDependency ->
+                        Closure<DependencyMetadata> licenseMetadata = {
+                            if (licenses.containsKey(fileDependency)) {
+                                def license = licenses[fileDependency]
+                                LicenseMetadata licenseMetadata = license instanceof String ? DownloadLicensesExtension.license(license) : license
+                                def alias = aliases.find {
+                                    aliasEntry ->
+                                        aliasEntry.value.any {
+                                            aliasElem ->
+                                                if (aliasElem instanceof String) {
+                                                    return aliasElem == licenseMetadata.licenseName
+                                                } else if (aliasElem instanceof LicenseMetadata) {
+                                                    return aliasElem == licenseMetadata
+                                                }
+
+                                        }
+                                }
+                                if (alias) {
+                                    licenseMetadata = alias.key
+                                }
+                                new DependencyMetadata(dependency: fileDependency, dependencyFileName: fileDependency, licenseMetadataList: [licenseMetadata])
+                            } else {
+                                noLicenseMetaData(fileDependency, fileDependency)
+                            }
+                        }
+
+                        licenseSet << licenseMetadata()
+                }
         }
 
         licenseSet
@@ -139,13 +144,13 @@ class LicenseResolver {
     /**
      * Provide full list of resolved artifacts to handle for a given project.
      *
-     * @param project                       the project
+     * @param project the project
      * @return Set with resolved artifacts
      */
     Set<ResolvedArtifact> resolveProjectDependencies(Project project, HashSet<Project> subprojectsAlreadyScanned) {
 
         Set<ResolvedArtifact> dependenciesToHandle = new HashSet<ResolvedArtifact>()
-        def subprojects = project.rootProject.subprojects.groupBy { Project p -> "$p.group:$p.name:$p.version".toString()}
+        def subprojects = project.rootProject.subprojects.groupBy { Project p -> "$p.group:$p.name:$p.version".toString() }
 
         project.configurations.each { c ->
             project.logger.info("Project $project -> Configuration $c (can be resolved? ${c.isCanBeResolved()})")
@@ -153,11 +158,11 @@ class LicenseResolver {
                 project.logger.debug("Resolvable $c in project $project")
                 c.resolvedConfiguration.resolvedArtifacts.each { ResolvedArtifact d ->
                     String dependencyDesc = "$d.moduleVersion.id.group:$d.moduleVersion.id.name:$d.moduleVersion.id.version".toString()
-                    if(isDependencyIncluded(dependencyDesc)) {
+                    if (isDependencyIncluded(dependencyDesc)) {
                         Project subproject = subprojects[dependencyDesc]?.first()
                         if (subproject && !subprojectsAlreadyScanned.contains(subproject)) {
                             subprojectsAlreadyScanned.add(subproject)
-                            if(includeProjectDependencies) {
+                            if (includeProjectDependencies) {
                                 dependenciesToHandle.add(d)
                             }
                             dependenciesToHandle.addAll(resolveProjectDependencies(subproject, subprojectsAlreadyScanned))
@@ -177,7 +182,7 @@ class LicenseResolver {
         Set<String> fileDependencies = new HashSet<String>()
 
         if (project.configurations.any { it.name == dependencyConfiguration }) {
-            Configuration configuration = project.configurations.getByName(dependencyConfiguration)
+            Configuration configuration = project.configurations.named(dependencyConfiguration).get()
 
             Set<Dependency> d = configuration.allDependencies.findAll {
                 it instanceof FileCollectionDependency
@@ -185,7 +190,7 @@ class LicenseResolver {
 
             d.each {
                 FileCollectionDependency fileDependency ->
-                    fileDependency.resolve().each {
+                    fileDependency.getFiles().each {
                         if (isDependencyIncluded(it.name)) {
                             fileDependencies.add(it.name)
                         }
@@ -206,13 +211,13 @@ class LicenseResolver {
      *
      * @see <a href="https://docs.gradle.org/3.4/release-notes.html#configurations-can-be-unresolvable">Gradle 3.4 release notes</a>
      */
-    boolean isResolvable(Configuration conf) {
+    static boolean isResolvable(Configuration conf) {
         return conf.metaClass.respondsTo(conf, "isCanBeResolved") ? conf.isCanBeResolved() : true
     }
 
-    boolean isDependencyIncluded(String depName){
-        for(Pattern pattern: this.patternsToIgnore){
-            if(pattern.matcher(depName).matches()){
+    boolean isDependencyIncluded(String depName) {
+        for (Pattern pattern : this.patternsToIgnore) {
+            if (pattern.matcher(depName).matches()) {
                 return false;
             }
         }
@@ -230,7 +235,7 @@ class LicenseResolver {
      * Implementation note: We rely that while resolving configuration with one dependency we get one pom.
      * Otherwise we have IllegalStateException
      *
-     * @param project                       the project
+     * @param project the project
      * @param dependencyDesc dependency description
      * @param aliases alias mapping for similar license names
      * @param initialDependency base dependency (not parent)
@@ -245,18 +250,18 @@ class LicenseResolver {
         File pStream
         try {
             pStream = pomConfiguration.resolve().asList().first()
-        } catch (ResolveException) {
+        } catch (ResolveException ignored) {
             logger.warn("Unable to retrieve license for $dependencyDesc")
             return noLicenseMetaData(dependencyDesc)
         }
 
         XmlSlurper slurper = new XmlSlurper(true, false)
-        slurper.setErrorHandler(new org.xml.sax.helpers.DefaultHandler())
+        slurper.setErrorHandler(new DefaultHandler())
 
         GPathResult xml
         try {
             xml = slurper.parse(pStream)
-        } catch (org.xml.sax.SAXParseException e) {
+        } catch (SAXParseException e) {
             // Fatal errors are still throw by DefaultHandler, so handle them here.
             logger.warn("Unable to parse POM file for $dependencyDesc")
             if (ignoreFatalParseErrors) {
@@ -275,8 +280,8 @@ class LicenseResolver {
                     aliasEntry.value.any {
                         aliasElem ->
                             if (aliasElem instanceof String) {
-                               return aliasElem == license.licenseName
-                            } else if(aliasElem instanceof LicenseMetadata) {
+                                return aliasElem == license.licenseName
+                            } else if (aliasElem instanceof LicenseMetadata) {
                                 return aliasElem == license
                             }
 
@@ -288,12 +293,13 @@ class LicenseResolver {
             pomData.addLicense(license)
         }
 
+        GPathResult pop = xml.pop()
         if (pomData.hasLicense()) {
             pomData
-        } else if (xml.parent.text()) {
-            String parentGroup = xml.parent.groupId.text().trim()
-            String parentName = xml.parent.artifactId.text().trim()
-            String parentVersion = xml.parent.version.text().trim()
+        } else if (pop != xml && pop.text()) {
+            String parentGroup = pop.groupId
+            String parentName = pop.artifactId
+            String parentVersion = pop.version
 
             retrieveLicensesForDependency(project, "$parentGroup:$parentName:$parentVersion", initialDependency)
         } else {
@@ -301,14 +307,14 @@ class LicenseResolver {
         }
     }
 
-    void setDependenciesToIgnore(List<String> dependenciesToIgnore){
-        if(dependenciesToIgnore == null){
-            this.patternsToIgnore = Collections.emptyList();
-            return;
+    void setDependenciesToIgnore(List<String> dependenciesToIgnore) {
+        if (dependenciesToIgnore == null) {
+            this.patternsToIgnore = Collections.emptyList()
+            return
         }
 
-        this.patternsToIgnore = new ArrayList<>(dependenciesToIgnore.size());
-        for(String toIgnore: dependenciesToIgnore){
+        this.patternsToIgnore = new ArrayList<>(dependenciesToIgnore.size())
+        for (String toIgnore : dependenciesToIgnore) {
             this.patternsToIgnore.add(Pattern.compile(toIgnore))
         }
     }

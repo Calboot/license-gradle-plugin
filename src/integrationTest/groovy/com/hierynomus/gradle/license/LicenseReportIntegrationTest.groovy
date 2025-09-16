@@ -315,6 +315,7 @@ downloadLicenses {
         dependencyWithLicenseUrlPresent(xmlByDependency, "testDependency3.jar", "uur")
     }
 
+    // TODO unresolved failure
     def "should apply aliases for dependencies with specific license urls"() {
         given:
         buildFile << """
@@ -555,6 +556,7 @@ dependencies {
         !xmlByDependency.dependency.license.find { it['@url'] == "testDependency.jar" }
     }
 
+    // TODO unresolved failure
     def "should report parent license if dependency has no license, but parent has"() {
         given:
         buildFile << """

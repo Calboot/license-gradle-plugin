@@ -23,7 +23,6 @@ import com.hierynomus.gradle.license.LicenseBasePlugin
 import com.hierynomus.gradle.license.tasks.LicenseCheck
 import com.hierynomus.gradle.license.tasks.LicenseFormat
 import org.gradle.api.Project
-import org.gradle.api.Task
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.Before
 import org.junit.Test
@@ -31,8 +30,8 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
 import static org.hamcrest.CoreMatchers.*
+import static org.hamcrest.MatcherAssert.assertThat
 import static org.junit.Assert.assertFalse
-import static org.junit.Assert.assertThat
 
 @RunWith(Parameterized.class)
 class AndroidLicensePluginTest {
@@ -40,24 +39,24 @@ class AndroidLicensePluginTest {
     String pluginName
     Class pluginClass
 
-    @Parameterized.Parameters(name =  "Plugin {0}")
-    public static Collection<Object[]> pluginTypes() {
+    @Parameterized.Parameters(name = "Plugin {0}")
+    static Collection<Object[]> pluginTypes() {
         Object[][] params = [
-            [ 'com.android.application', AppPlugin ],
-            [ 'com.android.library', LibraryPlugin ]
+                ['com.android.application', AppPlugin],
+                ['com.android.library', LibraryPlugin]
         ];
         return Arrays.asList(params);
     }
 
-    public AndroidLicensePluginTest(pluginName, pluginClass) {
+    AndroidLicensePluginTest(pluginName, pluginClass) {
         this.pluginName = pluginName
         this.pluginClass = pluginClass
     }
 
     @Before
-    public void setupProject() {
+    void setupProject() {
         project = ProjectBuilder.builder().withProjectDir(new File("testProject")).build()
-        def plugin = project.plugins.apply(LicenseBasePlugin)
+        project.plugins.apply(LicenseBasePlugin)
         project.apply plugin: pluginName
 
         // Otherwise we'd need a project.evaluate() which would trigger Android SDK detection
@@ -65,19 +64,19 @@ class AndroidLicensePluginTest {
     }
 
     @Test
-    public void shouldAddLicenseTask() {
+    void shouldAddLicenseTask() {
         def tasks = project.tasks.withType(License.class).findAll { true }
         print(tasks)
         assertFalse tasks.isEmpty()
     }
 
     @Test
-    public void shouldPointToLicenseFileByDefault() {
+    void shouldPointToLicenseFileByDefault() {
         assertThat(project.license.header.name, is("LICENSE"))
     }
 
     @Test
-    public void extensionShouldHaveBooleanDocumentedDefaults() {
+    void extensionShouldHaveBooleanDocumentedDefaults() {
         assertThat project.license.ignoreFailures, is(false)
         assertThat project.license.dryRun, is(false)
         assertThat project.license.skipExistingHeaders, is(false)
@@ -86,70 +85,70 @@ class AndroidLicensePluginTest {
     }
 
     @Test
-    public void extensionShouldNotHaveSourceSets() {
+    void extensionShouldNotHaveSourceSets() {
         assertThat project.license.sourceSets, is(notNullValue())
         assertThat project.license.sourceSets.size(), equalTo(0)
     }
 
     @Test
-    public void shouldBeAbleToConfigureLicenseToOtherFile() {
+    void shouldBeAbleToConfigureLicenseToOtherFile() {
         project.license.header = project.file("OTHERLICENSE")
         assertThat(project.license.header.name, is("OTHERLICENSE"))
     }
 
 
     @Test
-    public void shouldFindTwoLicenseTaskPerSourceSet() {
+    void shouldFindTwoLicenseTaskPerSourceSet() {
         def tasks = project.tasks.withType(License.class).findAll { true }
-        assertThat tasks.size(), is(18) // [androidTest, debug, main, release, test, testDebug, testRelease].count * 2
+        assertThat tasks.size(), is(24) // [androidTest, debug, main, release, test, testDebug, testRelease].count * 2
     }
 
     @Test
-    public void shouldFindMainLicenseTask() {
-        def task = project.tasks.getByName("licenseAndroidMain")
+    void shouldFindMainLicenseTask() {
+        def task = project.tasks.named("licenseAndroidMain").get()
         assertThat task, instanceOf(License.class)
     }
 
     @Test
-    public void shouldFindDebugLicenseTask() {
-        def task = project.tasks.getByName("licenseAndroidDebug")
+    void shouldFindDebugLicenseTask() {
+        def task = project.tasks.named("licenseAndroidDebug").get()
         assertThat task, instanceOf(License.class)
     }
 
     @Test
-    public void shouldFindReleaseLicenseTask() {
-        def task = project.tasks.getByName("licenseAndroidRelease")
+    void shouldFindReleaseLicenseTask() {
+        def task = project.tasks.named("licenseAndroidRelease").get()
         assertThat task, instanceOf(License.class)
     }
 
     @Test
-    public void shouldFindTestLicenseTask() {
-        def task = project.tasks.getByName("licenseAndroidAndroidTest")
+    void shouldFindTestLicenseTask() {
+        def task = project.tasks.named("licenseAndroidAndroidTest").get()
         assertThat task, instanceOf(License.class)
     }
 
     @Test
-    public void extensionShouldHaveSourceSetsWithJava() {
+    void extensionShouldHaveSourceSetsWithJava() {
         assertThat project.license.sourceSets.size(), equalTo(project.sourceSets.size())
     }
 
     @Test
-    public void shouldConfigureLicenseForTasks() {
-        def task = project.tasks['licenseAndroidMain']
+    void shouldConfigureLicenseForTasks() {
+        def task = project.tasks.named('licenseAndroidMain').get()
 
         assertThat task.header.name, is("LICENSE")
     }
 
     @Test
-    public void shouldConfigureManuallyConfiguredTask() {
-        def task = project.tasks.create('licenseManual', LicenseCheck)
+    void shouldConfigureManuallyConfiguredTask() {
+        def task = project.tasks.register('licenseManual', LicenseCheck).get()
 
         assertThat task.header.name, is("LICENSE")
     }
 
     @Test
-    public void manualTaskShouldInheritFromExtension() {
-        def task = project.tasks.create('licenseManual', LicenseCheck)
+    void manualTaskShouldInheritFromExtension() {
+        def task = project.tasks.register('licenseManual', LicenseCheck).get()
 
         assertThat project.license.ignoreFailures, is(false) // Default
         assertThat task.ignoreFailures, is(false)
@@ -161,35 +160,35 @@ class AndroidLicensePluginTest {
     }
 
     @Test
-    public void shouldRunLicenseDuringCheck() {
+    void shouldRunLicenseDuringCheck() {
         project.apply plugin: 'com.github.hierynomus.license'
-        def task = project.tasks.create('licenseManual', LicenseCheck)
+        def task = project.tasks.register('licenseManual', LicenseCheck).get()
 
-        Set<Task> dependsOn = project.tasks['check'].getDependsOn()
-        assertThat dependsOn, hasItem(project.tasks['license'])
+        Set<Object> dependsOn = project.tasks.named('check').get().getDependsOn()
+        assertThat dependsOn, hasItem(project.tasks.named('license').get())
 
         // Manual tests don't get registered with check
         assertThat dependsOn, not(hasItem(task))
     }
 
     @Test
-    public void shouldRunLicenseFromBaseTasks() {
+    void shouldRunLicenseFromBaseTasks() {
         project.apply plugin: "com.github.hierynomus.license"
-        def manual = project.tasks.create('licenseManualCheck', LicenseCheck)
+        def manual = project.tasks.register('licenseManualCheck', LicenseCheck).get()
 
-        def manualFormat = project.tasks.create('licenseManualFormat', LicenseFormat)
+        def manualFormat = project.tasks.register('licenseManualFormat', LicenseFormat).get()
 
-        Set<Task> dependsOn = project.tasks['license'].getDependsOn()
-        assertThat dependsOn, hasItem(project.tasks['licenseAndroidMain'])
-        assertThat dependsOn, hasItem(project.tasks['licenseAndroidAndroidTest'])
+        Set<Object> dependsOn = project.tasks.named('license').get().getDependsOn()
+        assertThat dependsOn, hasItem(project.tasks.named('licenseAndroidMain').get())
+        assertThat dependsOn, hasItem(project.tasks.named('licenseAndroidAndroidTest').get())
 
         // Manual tests also get registered with check.
         assertThat dependsOn, hasItem(manual)
         assertThat dependsOn, not(hasItem(manualFormat))
 
-        Set<Task> dependsOnFormat = project.tasks['licenseFormat'].getDependsOn()
-        assertThat dependsOnFormat, hasItem(project.tasks['licenseFormatAndroidMain'])
-        assertThat dependsOnFormat, hasItem(project.tasks['licenseFormatAndroidAndroidTest'])
+        Set<Object> dependsOnFormat = project.tasks.named('licenseFormat').get().getDependsOn()
+        assertThat dependsOnFormat, hasItem(project.tasks.named('licenseFormatAndroidMain').get())
+        assertThat dependsOnFormat, hasItem(project.tasks.named('licenseFormatAndroidAndroidTest').get())
 
         // Manual test does not get registered with format, as it does not have the correct name.
         assertThat dependsOnFormat, not(hasItem(manual))
@@ -197,13 +196,13 @@ class AndroidLicensePluginTest {
     }
 
     @Test
-    public void canAddMappingsAtMultipleLevels() {
-        def task = project.tasks['licenseAndroidMain']
+    void canAddMappingsAtMultipleLevels() {
+        def task = project.tasks.named('licenseAndroidMain').get()
         project.license.mapping {
-            map1='VALUE1'
+            it.map1 = 'VALUE1'
         }
         task.mapping {
-            map2='VALUE2'
+            it.map2 = 'VALUE2'
         }
 
         def mappings = task.combinedMappings()

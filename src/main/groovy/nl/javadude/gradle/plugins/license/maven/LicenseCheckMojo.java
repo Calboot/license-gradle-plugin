@@ -1,12 +1,12 @@
 /**
  * Copyright (C)2011 - Jeroen van Erp <jeroen@javadude.nl>
- *
+ * <p>
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- *
- *     http://www.apache.org/licenses/LICENSE-2.0
- *
+ * <p>
+ * http://www.apache.org/licenses/LICENSE-2.0
+ * <p>
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -17,13 +17,12 @@ package nl.javadude.gradle.plugins.license.maven;
 
 import com.mycila.maven.plugin.license.document.Document;
 import com.mycila.maven.plugin.license.header.Header;
+import org.gradle.api.logging.Logger;
+import org.gradle.api.logging.Logging;
 
 import java.io.File;
 import java.util.Collection;
 import java.util.concurrent.ConcurrentLinkedQueue;
-
-import org.gradle.api.logging.Logger;
-import org.gradle.api.logging.Logging;
 
 /**
  * Check if the source files of the project have a valid license header
@@ -31,17 +30,20 @@ import org.gradle.api.logging.Logging;
  * @author Mathieu Carbou (mathieu.carbou@gmail.com)
  */
 public final class LicenseCheckMojo implements CallbackWithFailure {
-    Logger logger = Logging.getLogger(LicenseCheckMojo.class);
-    private final File basedir;
+
+    private final File baseDirectory;
+
     public final Collection<File> missingHeaders = new ConcurrentLinkedQueue<File>();
+
+    Logger logger = Logging.getLogger(LicenseCheckMojo.class);
 
     /**
      * Whether to skip file where a header has been detected
      */
     protected boolean skipExistingHeaders = false;
 
-    public LicenseCheckMojo(File basedir, boolean skipExistingHeaders) {
-        this.basedir = basedir;
+    public LicenseCheckMojo(File baseDirectory, boolean skipExistingHeaders) {
+        this.baseDirectory = baseDirectory;
         this.skipExistingHeaders = skipExistingHeaders;
     }
 
@@ -49,22 +51,22 @@ public final class LicenseCheckMojo implements CallbackWithFailure {
     public void onHeaderNotFound(Document document, Header header) {
         document.parseHeader();
         if (document.headerDetected() && skipExistingHeaders) {
-            logger.info("Ignoring header in: {}", DocumentFactory.getRelativeFile(basedir, document));
+            logger.info("Ignoring header in: {}", DocumentFactory.getRelativeFile(baseDirectory, document));
             return;
         } else {
-            logger.lifecycle("Missing header in: {}", DocumentFactory.getRelativeFile(basedir, document));
+            logger.lifecycle("Missing header in: {}", DocumentFactory.getRelativeFile(baseDirectory, document));
         }
         missingHeaders.add(document.getFile());
     }
 
     @Override
-    public void onUnknownFile(Document document, Header header) {
-        logger.error("Unknown file: {}", DocumentFactory.getRelativeFile(basedir, document));
+    public void onExistingHeader(Document document, Header header) {
+        logger.info("Header OK in: {}", DocumentFactory.getRelativeFile(baseDirectory, document));
     }
 
     @Override
-    public void onExistingHeader(Document document, Header header) {
-        logger.info("Header OK in: {}", DocumentFactory.getRelativeFile(basedir, document));
+    public void onUnknownFile(Document document, Header header) {
+        logger.error("Unknown file: {}", DocumentFactory.getRelativeFile(baseDirectory, document));
     }
 
     @Override

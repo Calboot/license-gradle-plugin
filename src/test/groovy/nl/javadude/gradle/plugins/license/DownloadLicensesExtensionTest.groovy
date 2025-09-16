@@ -39,7 +39,7 @@ class DownloadLicensesExtensionTest {
     public void licenseMetaDataBuilderWorksWell() {
         // WHEN
         extension.licenses = [
-                "org.gson:gson:1.4" : extension.license("Apache 2","http://google.com")
+                "org.gson:gson:1.4": extension.license("Apache 2", "http://google.com")
         ]
 
         // THEN

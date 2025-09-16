@@ -15,14 +15,16 @@
  */
 package com.hierynomus.gradle.license
 
-import com.hierynomus.gradle.license.LicenseReportingPlugin
-import groovy.util.slurpersupport.GPathResult
+
+import groovy.xml.XmlSlurper
+import groovy.xml.slurpersupport.GPathResult
+import groovy.ant.AntBuilder
+import nl.javadude.gradle.plugins.license.DownloadLicensesExtension
 import org.gradle.api.Project
 import org.gradle.testfixtures.ProjectBuilder
 import spock.lang.Shared
 import spock.lang.Specification
 
-import static nl.javadude.gradle.plugins.license.DownloadLicensesExtension.group
 import static nl.javadude.gradle.plugins.license.DownloadLicensesExtension.license
 
 /**
@@ -32,13 +34,20 @@ class DownloadLicensesIntegTest extends Specification {
 
     static final String LICENSE_REPORT = "licenseReport"
 
-    @Shared def downloadLicenses
-    @Shared Project project
-    @Shared Project subproject
-    @Shared File projectDir = new File("rootPrj")
-    @Shared File subProjectDir = new File(projectDir, "subproject1")
-    @Shared File outputDir = new File(LICENSE_REPORT)
-    @Shared AntBuilder ant = new AntBuilder()
+    @Shared
+    def downloadLicenses
+    @Shared
+    Project project
+    @Shared
+    Project subproject
+    @Shared
+    File projectDir = new File("rootPrj")
+    @Shared
+    File subProjectDir = new File(projectDir, "subproject1")
+    @Shared
+    File outputDir = new File(LICENSE_REPORT)
+    @Shared
+    AntBuilder ant = new AntBuilder()
 
     def setup() {
         configureProjects()
@@ -99,16 +108,15 @@ class DownloadLicensesIntegTest extends Specification {
 
     def configurePlugin() {
         downloadLicenses = project.tasks.downloadLicenses
-        project.downloadLicenses {
-            licenses = ["testDependency.jar": license("Apache 2")]
-        }
-        project.downloadLicenses.report {
-            xml.enabled = true
-            html.enabled = false
-            json.enabled = true
-            xml.destination = this.outputDir
-            html.destination = this.outputDir
-            json.destination = this.outputDir
+        def e = project.getExtensions().getByType(DownloadLicensesExtension)
+        e.licenses = ["testDependency.jar": license("Apache 2")]
+        e.report {
+            it.xml.enabled = true
+            it.html.enabled = false
+            it.json.enabled = true
+            it.xml.destination = this.outputDir
+            it.html.destination = this.outputDir
+            it.json.destination = this.outputDir
         }
     }
 

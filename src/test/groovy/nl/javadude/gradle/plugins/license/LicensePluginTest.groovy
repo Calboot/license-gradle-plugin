@@ -28,46 +28,46 @@ import org.junit.Before
 import org.junit.Test
 
 import static org.hamcrest.CoreMatchers.*
-import static org.junit.Assert.assertThat
+import static org.hamcrest.MatcherAssert.assertThat
 import static org.junit.Assert.assertTrue
 
 class LicensePluginTest {
     Project project
 
     @Before
-    public void setupProject() {
+    void setupProject() {
         project = ProjectBuilder.builder().withProjectDir(new File("testProject")).build()
         def plugin = project.plugins.apply(LicenseBasePlugin)
 //        plugin.configureSourceSetRule(JavaBasePlugin.class, "", { ss -> ss.allSource })
     }
 
     @Test
-    public void shouldAddLicenseTask() {
+    void shouldAddLicenseTask() {
         def tasks = project.tasks.withType(License.class).findAll { true }
         assertTrue tasks.isEmpty()
     }
 
     @Test
-    public void shouldFindTwoLicenseTaskPerSourceSet() {
+    void shouldFindTwoLicenseTaskPerSourceSet() {
         project.apply plugin: 'java'
         def tasks = project.tasks.withType(License.class).findAll { true }
         assertThat tasks.size(), is(4) // [Main,Test].count * 2
     }
 
     @Test
-    public void shouldFindMainLicenseTask() {
+    void shouldFindMainLicenseTask() {
         project.apply plugin: 'java'
-        def task = project.tasks.getByName("licenseMain")
+        def task = project.tasks.named("licenseMain").get()
         assertThat task, instanceOf(License.class)
     }
 
     @Test
-    public void shouldPointToLicenseFileByDefault() {
+    void shouldPointToLicenseFileByDefault() {
         assertThat(project.license.header.name, is("LICENSE"))
     }
 
     @Test
-    public void extensionShouldHaveBooleanDocumentedDefaults() {
+    void extensionShouldHaveBooleanDocumentedDefaults() {
         assertThat project.license.ignoreFailures, is(false)
         assertThat project.license.dryRun, is(false)
         assertThat project.license.skipExistingHeaders, is(false)
@@ -76,41 +76,41 @@ class LicensePluginTest {
     }
 
     @Test
-    public void extensionShouldNotHaveSourceSets() {
+    void extensionShouldNotHaveSourceSets() {
         assertThat project.license.sourceSets, is(notNullValue())
         assertThat project.license.sourceSets.size(), equalTo(0)
     }
 
     @Test
-    public void shouldBeAbleToConfigureLicenseToOtherFile() {
+    void shouldBeAbleToConfigureLicenseToOtherFile() {
         project.license.header = project.file("OTHERLICENSE")
         assertThat(project.license.header.name, is("OTHERLICENSE"))
     }
-    
+
     @Test
-    public void shouldConfigureLicenseForTasks() {
+    void shouldConfigureLicenseForTasks() {
         project.apply plugin: 'java'
-        def task = project.tasks['licenseMain']
-        
+        def task = project.tasks.named('licenseMain').get()
+
         assertThat task.header.name, is("LICENSE")
     }
 
     @Test
-    public void shouldConfigureManuallyConfiguredTask() {
+    void shouldConfigureManuallyConfiguredTask() {
         project.apply plugin: 'java'
-        def task = project.tasks.create('licenseManual', License)
-        
+        def task = project.tasks.register('licenseManual', License).get()
+
         assertThat task.header.name, is("LICENSE")
     }
 
     @Test
-    public void manualTaskShouldInheritFromExtension() {
+    void manualTaskShouldInheritFromExtension() {
         project.apply plugin: 'java'
-        def task = project.tasks.create('licenseManual', License)
+        def task = project.tasks.register('licenseManual', License).get()
 
         assertThat project.license.ignoreFailures, is(false) // Default
         assertThat task.ignoreFailures, is(false)
-        
+
         project.license.ignoreFailures = true
         assertThat task.isIgnoreFailures(), is(true)
         //assertThat task.getIgnoreFailures(), is(true) // GRADLE-2163, fixed in 1.0-rc1
@@ -118,52 +118,52 @@ class LicensePluginTest {
     }
 
     @Test
-    public void shouldRunLicenseDuringCheck() {
+    void shouldRunLicenseDuringCheck() {
         project.apply plugin: 'java'
         project.apply plugin: 'com.github.hierynomus.license'
-        def task = project.tasks.create('licenseManual', License)
+        def task = project.tasks.register('licenseManual', License).get()
 
-        Set<Task> dependsOn = project.tasks['check'].getDependsOn()
-        assertThat dependsOn, hasItem(project.tasks['license'])
+        Set<Object> dependsOn = project.tasks.named('check').get().getDependsOn()
+        assertThat dependsOn, hasItem(project.tasks.named('license').get())
 
         // Manual tests don't get registered with check
         assertThat dependsOn, not(hasItem(task))
     }
 
     @Test
-    public void shouldRunLicenseFromBaseTasks() {
+    void shouldRunLicenseFromBaseTasks() {
         project.apply plugin: 'java'
         project.apply plugin: 'com.github.hierynomus.license'
-        def task = project.tasks.create('licenseManual', LicenseCheck)
-        def formatTask = project.tasks.create('licenseManualFormat', LicenseFormat)
+        def task = project.tasks.register('licenseManual', LicenseCheck).get()
+        def formatTask = project.tasks.register('licenseManualFormat', LicenseFormat).get()
 
-        Set<Task> dependsOn = project.tasks['license'].getDependsOn()
-        assertThat dependsOn, hasItem(project.tasks['licenseMain'])
-        assertThat dependsOn, hasItem(project.tasks['licenseTest'])
-        
+        Set<Object> dependsOn = project.tasks.named('license').get().getDependsOn()
+        assertThat dependsOn, hasItem(project.tasks.named('licenseMain').get())
+        assertThat dependsOn, hasItem(project.tasks.named('licenseTest').get())
+
         // Manual tests don't get registered with check
         assertThat dependsOn, hasItem(task)
         assertThat dependsOn, not(hasItem(formatTask))
 
-        Set<Task> dependsOnFormat = project.tasks['licenseFormat'].getDependsOn()
-        assertThat dependsOnFormat, hasItem(project.tasks['licenseFormatMain'])
-        assertThat dependsOnFormat, hasItem(project.tasks['licenseFormatTest'])
+        Set<Object> dependsOnFormat = project.tasks.named('licenseFormat').get().getDependsOn()
+        assertThat dependsOnFormat, hasItem(project.tasks.named('licenseFormatMain').get())
+        assertThat dependsOnFormat, hasItem(project.tasks.named('licenseFormatTest').get())
 
         // Manual tests don't get registered with format, as the naming is incorrect
         assertThat dependsOnFormat, not(hasItem(task))
         assertThat dependsOnFormat, hasItem(formatTask)
     }
-    
+
     @Test
-    public void canAddMappingsAtMultipleLevels() {
+    void canAddMappingsAtMultipleLevels() {
         project.apply plugin: 'java'
 
-        def task = project.tasks['licenseMain']
+        def task = project.tasks.named('licenseMain').get()
         project.license.mapping {
-            map1='VALUE1'
+            map1 = 'VALUE1'
         }
         task.mapping {
-            map2='VALUE2'
+            map2 = 'VALUE2'
         }
 
         def mappings = task.combinedMappings()
@@ -172,8 +172,7 @@ class LicensePluginTest {
     }
 
     @Test
-    void canAddExtraHeaderDefinition()
-    {
+    void canAddExtraHeaderDefinition() {
         HeaderDefinitionBuilder headerDefinitionBuilder = HeaderDefinitionBuilder.headerDefinition("custom_definition")
         project.license {
             headerDefinition headerDefinitionBuilder
@@ -183,12 +182,11 @@ class LicensePluginTest {
 
         assertThat(extension.headerDefinitions.isEmpty(), is(false))
         assertThat(extension.headerDefinitions.size(), is(1))
-        assertThat(extension.headerDefinitions.getByName("custom_definition"), is(headerDefinitionBuilder))
+        assertThat(extension.headerDefinitions.named("custom_definition").getOrNull(), is(headerDefinitionBuilder))
     }
 
     @Test
-    void canAddMultipleHeaderDefinitions()
-    {
+    void canAddMultipleHeaderDefinitions() {
         project.license {
             headerDefinition HeaderDefinitionBuilder.headerDefinition("some_style")
             headerDefinition HeaderDefinitionBuilder.headerDefinition("some_other_style")
@@ -198,8 +196,8 @@ class LicensePluginTest {
 
         assertThat(extension.headerDefinitions.isEmpty(), is(false))
         assertThat(extension.headerDefinitions.size(), is(2))
-        assertThat(extension.headerDefinitions.getByName("some_style"), is(notNullValue()))
-        assertThat(extension.headerDefinitions.getByName("some_other_style"), is(notNullValue()))
+        assertThat(extension.headerDefinitions.named("some_style").get(), is(notNullValue()))
+        assertThat(extension.headerDefinitions.named("some_other_style").getOrNull(), is(notNullValue()))
     }
 }
 

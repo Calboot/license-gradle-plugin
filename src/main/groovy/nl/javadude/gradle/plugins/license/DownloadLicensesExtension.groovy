@@ -15,8 +15,7 @@
  */
 package nl.javadude.gradle.plugins.license
 
-import org.gradle.util.ConfigureUtil
-
+import org.gradle.api.Action
 /**
  * Extension contains attributes for {@link DownloadLicenses}.
  */
@@ -107,10 +106,10 @@ class DownloadLicensesExtension {
     /**
      * Configure report container.
      *
-     * @param closure configuring closure
+     * @param action configuring action
      */
-    def report(Closure closure) {
-        ConfigureUtil.configure(closure, report)
+    def report(Action<? extends DownloadLicensesReportExtension> action) {
+        action.execute(report)
     }
 
     def static group(String group) {

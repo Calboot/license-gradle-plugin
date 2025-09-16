@@ -15,8 +15,8 @@
  */
 package nl.javadude.gradle.plugins.license
 
+import groovy.json.JsonBuilder
 import groovy.xml.MarkupBuilder
-import groovy.json.*
 
 /**
  * License file reporter.
@@ -44,7 +44,7 @@ class LicenseReporter {
      * @param dependencyMetadataSet set with dependencies
      * @param fileName report file name
      */
-    public void generateXMLReport4DependencyToLicense(Set<DependencyMetadata> dependencyMetadataSet, String fileName) {
+    void generateXMLReport4DependencyToLicense(Set<DependencyMetadata> dependencyMetadataSet, String fileName) {
         new File(xmlOutputDir, fileName).withPrintWriter { writer ->
             MarkupBuilder xml = new MarkupBuilder(writer)
 
@@ -76,7 +76,7 @@ class LicenseReporter {
      * @param dependencyMetadataSet set with dependencies
      * @param fileName report file name
      */
-    public void generateXMLReport4LicenseToDependency(Set<DependencyMetadata> dependencyMetadataSet, String fileName) {
+    void generateXMLReport4LicenseToDependency(Set<DependencyMetadata> dependencyMetadataSet, String fileName) {
         new File(xmlOutputDir, fileName).withPrintWriter { writer ->
             MarkupBuilder xml = new MarkupBuilder(writer)
             Map<LicenseMetadata, Set<String>> licensesMap = getLicenseMap(dependencyMetadataSet)
@@ -87,8 +87,8 @@ class LicenseReporter {
                         def attributes = [name: entry.key.licenseName]
 
                         // Miss attribute if it's empty
-                        if(entry.key.licenseTextUrl) {
-                            attributes << [url:  entry.key.licenseTextUrl]
+                        if (entry.key.licenseTextUrl) {
+                            attributes << [url: entry.key.licenseTextUrl]
                         }
                         license(attributes) {
                             entry.value.each {
@@ -106,21 +106,22 @@ class LicenseReporter {
      * @param dependencyMetadataSet set with dependencies
      * @param fileName report file name
      */
-    public void generateJSONReport4DependencyToLicense(Set<DependencyMetadata> dependencyMetadataSet, String fileName) {
+    void generateJSONReport4DependencyToLicense(Set<DependencyMetadata> dependencyMetadataSet, String fileName) {
         def json = new JsonBuilder();
 
         json {
             dependencies dependencyMetadataSet.collect {
                 entry ->
                     return [
-                        name: entry.dependency,
-                        file: entry.dependencyFileName,
-                        licenses: entry.licenseMetadataList.collect {
-                            l -> return [
-                                name: l.licenseName,
-                                url: l.licenseTextUrl
-                            ]
-                        }
+                            name    : entry.dependency,
+                            file    : entry.dependencyFileName,
+                            licenses: entry.licenseMetadataList.collect {
+                                l ->
+                                    return [
+                                            name: l.licenseName,
+                                            url : l.licenseTextUrl
+                                    ]
+                            }
                     ]
             }
         }
@@ -136,17 +137,17 @@ class LicenseReporter {
      * @param dependencyMetadataSet set with dependencies
      * @param fileName report file name
      */
-    public void generateJSONReport4LicenseToDependency(Set<DependencyMetadata> dependencyMetadataSet, String fileName) {
+    void generateJSONReport4LicenseToDependency(Set<DependencyMetadata> dependencyMetadataSet, String fileName) {
         def json = new JsonBuilder();
         Map<LicenseMetadata, Set<String>> licensesMap = getLicenseMap(dependencyMetadataSet)
 
-        json{
+        json {
             licences licensesMap.collect {
                 key, value ->
                     return [
-                        name: key.licenseName,
-                        url: key.licenseTextUrl,
-                        dependencies: value
+                            name        : key.licenseName,
+                            url         : key.licenseTextUrl,
+                            dependencies: value
                     ]
             }
         }
@@ -161,7 +162,7 @@ class LicenseReporter {
      * @param dependencyMetadataSet set with dependencies
      * @param fileName report file name
      */
-    public void generateHTMLReport4DependencyToLicense(Set<DependencyMetadata> dependencyMetadataSet, String fileName) {
+    void generateHTMLReport4DependencyToLicense(Set<DependencyMetadata> dependencyMetadataSet, String fileName) {
         new File(htmlOutputDir, fileName).withPrintWriter { writer ->
             MarkupBuilder html = new MarkupBuilder(writer)
 
@@ -204,10 +205,10 @@ class LicenseReporter {
                 body {
                     table(align: 'center') {
                         tr {
-                            th(){ h3("Dependency") }
-                            th(){ h3("Jar") }
-                            th(){ h3("License name") }
-                            th(){ h3("License text URL") }
+                            th() { h3("Dependency") }
+                            th() { h3("Jar") }
+                            th() { h3("License name") }
+                            th() { h3("License text URL") }
                         }
 
                         dependencyMetadataSet.each {
@@ -237,7 +238,7 @@ class LicenseReporter {
      * @param dependencyMetadataSet set with dependencies
      * @param fileName report file name
      */
-    public void generateHTMLReport4LicenseToDependency(Set<DependencyMetadata> dependencyMetadataSet, String fileName) {
+    void generateHTMLReport4LicenseToDependency(Set<DependencyMetadata> dependencyMetadataSet, String fileName) {
         new File(htmlOutputDir, fileName).withPrintWriter { writer ->
             MarkupBuilder html = new MarkupBuilder(writer)
             Map<LicenseMetadata, Set<String>> licensesMap = getLicenseMap(dependencyMetadataSet)
@@ -288,9 +289,9 @@ class LicenseReporter {
                 body {
                     table(align: 'center') {
                         tr {
-                            th(){ h3("License") }
-                            th(){ h3("License text URL") }
-                            th(){ h3("Dependency") }
+                            th() { h3("License") }
+                            th() { h3("License text URL") }
+                            th() { h3("Dependency") }
                         }
 
                         licensesMap.each {
@@ -319,7 +320,7 @@ class LicenseReporter {
     }
 
     // Utility
-    private Map<LicenseMetadata, Set<String>> getLicenseMap(Set<DependencyMetadata> dependencyMetadataSet) {
+    private static Map<LicenseMetadata, Set<String>> getLicenseMap(Set<DependencyMetadata> dependencyMetadataSet) {
         Map<LicenseMetadata, Set<String>> licensesMap = new HashMap<LicenseMetadata, Set<String>>()
 
         dependencyMetadataSet.each {

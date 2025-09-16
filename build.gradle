@@ -1,24 +1,22 @@
 // First, apply the publishing plugin
 buildscript {
-  repositories {
-    maven {
-      url "https://plugins.gradle.org/m2/"
-      jcenter()
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
     }
-  }
-  dependencies {
-    classpath "com.gradle.publish:plugin-publish-plugin:0.9.1"
-    classpath 'com.netflix.nebula:gradle-extra-configurations-plugin:2.2.+'
-  }
+    dependencies {
+        classpath "com.gradle.publish:plugin-publish-plugin:1.3.1"
+        classpath 'com.netflix.nebula:gradle-extra-configurations-plugin:10.0.1'
+    }
 }
 
 plugins {
-  id 'groovy'
-  id 'idea'
-  id 'pl.allegro.tech.build.axion-release' version '1.11.0'
-  id 'com.gradle.plugin-publish' version '0.14.0'
-  id 'java-gradle-plugin'
-  id 'ru.vyarus.animalsniffer' version '1.5.3'
+    id 'groovy'
+    id 'idea'
+    id 'pl.allegro.tech.build.axion-release' version '1.20.1'
+    id 'com.gradle.plugin-publish' version '2.0.0'
+    id 'java-gradle-plugin'
+    id 'ru.vyarus.animalsniffer' version '2.0.1'
 }
 
 apply plugin: 'com.github.hierynomus.license'
@@ -27,14 +25,11 @@ defaultTasks 'build'
 
 group = 'com.hierynomus.gradle.plugins'
 
-sourceCompatibility = 1.8
-targetCompatibility = 1.8
-
 repositories {
-    jcenter()
-    maven { url 'https://jitpack.io' }
-    mavenCentral()
     google()
+    mavenCentral()
+    gradlePluginPortal()
+    maven { url = 'https://jitpack.io' }
 }
 
 idea {
@@ -51,7 +46,7 @@ scmVersion {
         versionSeparator = ''
     }
     hooks {
-        pre 'fileUpdate', [file: 'README.adoc', pattern: { v, c -> /:license_plugin_version .*/}, replacement: { v, c -> ":license_plugin_version: $v" }]
+        pre 'fileUpdate', [file: 'README.adoc', pattern: { v, c -> /:license_plugin_version .*/ }, replacement: { v, c -> ":license_plugin_version: $v" }]
         pre 'commit'
     }
 }
@@ -61,40 +56,40 @@ project.version = scmVersion.version
 
 configurations.implementation.transitive = false
 
-sourceSets.create("integrationTest")
+project.sourceSets {
+    create("integrationTest")
+}
 
 dependencies {
-  signature 'org.codehaus.mojo.signature:java17:1.0@signature'
+    signature 'org.codehaus.mojo.signature:java17:1.0@signature'
 
-    implementation "org.codehaus.plexus:plexus-utils:2.0.5"
+    implementation "org.codehaus.plexus:plexus-utils:4.0.2"
     implementation "com.mycila.xmltool:xmltool:3.3"
     // Using implementation instead of groovy, so that it goes into the pom
-    implementation ('com.mycila:license-maven-plugin:3.0') {
-        exclude group: 'org.apache.maven', module: 'maven-plugin-api'
-        exclude group: 'org.apache.maven', module: 'maven-project'
-    }
+    implementation 'com.mycila:license-maven-plugin:5.0.0'
+    implementation "org.apache.maven:maven-plugin-api:3.9.11"
+    implementation "org.apache.maven:maven-core:3.9.11"
     implementation gradleApi()
 
-    def androidGradlePlugin = 'com.android.tools.build:gradle:4.1.0'
-    compileOnly androidGradlePlugin
-    testImplementation androidGradlePlugin
+    compileOnly 'com.android.tools.build:gradle:8.13.0'
+    testImplementation 'com.android.tools.build:gradle:8.13.0'
 
     integrationTestImplementation(project)
     integrationTestImplementation gradleTestKit()
-    integrationTestImplementation platform("org.spockframework:spock-bom:2.0-M5-groovy-3.0")
-    integrationTestImplementation 'com.netflix.nebula:nebula-test:8.1.0'
+    integrationTestImplementation platform("org.spockframework:spock-bom:2.4-M6-groovy-3.0")
+    integrationTestImplementation 'com.netflix.nebula:nebula-test:10.6.2'
     integrationTestImplementation 'org.spockframework:spock-core'
     integrationTestImplementation 'org.spockframework:spock-junit4'
-    integrationTestImplementation 'junit:junit:4.13.1'
-    integrationTestImplementation 'com.google.guava:guava:17.0'
+    integrationTestImplementation 'junit:junit:4.13.2'
+    integrationTestImplementation 'com.google.guava:guava:33.4.8-jre'
 
     testImplementation gradleTestKit()
-    testImplementation 'com.netflix.nebula:nebula-test:8.1.0'
+    testImplementation 'com.netflix.nebula:nebula-test:10.6.2'
     testImplementation platform("org.spockframework:spock-bom:2.0-M5-groovy-3.0")
     testImplementation 'org.spockframework:spock-core'
     testImplementation 'org.spockframework:spock-junit4'
-    testImplementation 'junit:junit:4.13.1'
-    testImplementation 'com.google.guava:guava:17.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'com.google.guava:guava:33.4.8-jre'
 }
 
 def integrationTestTask = tasks.register("integrationTest", Test) {
@@ -106,6 +101,11 @@ def integrationTestTask = tasks.register("integrationTest", Test) {
     useJUnitPlatform()
 }
 
+java {
+    sourceCompatibility = 17
+    targetCompatibility = 17
+}
+
 tasks.named('check') {
     it.dependsOn(integrationTestTask)
 }
@@ -113,33 +113,34 @@ tasks.named('check') {
 
 // This disables the pedantic doclint feature of JDK8
 if (JavaVersion.current().isJava8Compatible()) {
-    tasks.withType(Javadoc) {
+    tasks.withType(Javadoc).configureEach {
         options.addStringOption('Xdoclint:none', '-quiet')
     }
 }
 
-task sourcesJar(type: Jar) {
+tasks.register('sourcesJar', Jar) {
     from sourceSets.main.allSource
-    classifier = 'sources'
+    archiveClassifier = 'sources'
 }
 
-task javadocJar(type: Jar, dependsOn: javadoc) {
-    classifier = 'javadoc'
+tasks.register('javadocJar', Jar) {
+    dependsOn javadoc
+    archiveClassifier = 'javadoc'
     from javadoc.destinationDir
 }
 
 license {
-    ignoreFailures true
+    ignoreFailures = true
 }
 
-tasks.withType(Test).all { t ->
-  t.afterSuite { descriptor, result ->
-    def indicator = "\u001B[32m✓\u001b[0m"
-    if (result.failedTestCount > 0) {
-      indicator = "\u001B[31m✘\u001b[0m"
+tasks.withType(Test).configureEach { t ->
+    t.afterSuite { descriptor, result ->
+        def indicator = "\u001B[32m✓\u001b[0m"
+        if (result.failedTestCount > 0) {
+            indicator = "\u001B[31m✘\u001b[0m"
+        }
+        logger.lifecycle("$indicator Test ${descriptor.name}; Executed: ${result.testCount}/\u001B[32m${result.successfulTestCount}\u001B[0m/\u001B[31m${result.failedTestCount}\u001B[0m")
     }
-    logger.lifecycle("$indicator Test ${descriptor.name}; Executed: ${result.testCount}/\u001B[32m${result.successfulTestCount}\u001B[0m/\u001B[31m${result.failedTestCount}\u001B[0m")
-  }
 }
 
 def pomConfig = {
@@ -181,49 +182,31 @@ def pomConfig = {
 }
 
 gradlePlugin {
-    plugins {
-        licensePlugin {
-            id = "com.github.hierynomus.license"
-            implementationClass = "nl.javadude.gradle.plugins.license.LicensePlugin"
-        }
-
-        licenseBasePlugin {
-            id = "com.github.hierynomus.license-base"
-            implementationClass = "com.hierynomus.gradle.license.LicenseBasePlugin"
-        }
-
-        licenseReportPlugin {
-            id = "com.github.hierynomus.license-report"
-            implementationClass = "com.hierynomus.gradle.license.LicenseReportingPlugin"
-        }
-    }
-}
-
-pluginBundle {
     website = "https://github.com/hierynomus/license-gradle-plugin"
     vcsUrl = "https://github.com/hierynomus/license-gradle-plugin.git"
-    tags = ["gradle", "plugin", "license"]
     plugins {
-        licensePlugin {
+        create("licensePlugin") {
+            id = "com.github.hierynomus.license"
+            implementationClass = "nl.javadude.gradle.plugins.license.LicensePlugin"
             displayName = "License plugin for Gradle"
             description = "Applies a header to files, typically a license"
+            tags = ["gradle", "plugin", "license"]
         }
-        licenseBasePlugin {
+
+        create("licenseBasePlugin") {
+            id = "com.github.hierynomus.license-base"
+            implementationClass = "com.hierynomus.gradle.license.LicenseBasePlugin"
             displayName = "Base License plugin for Gradle"
             description = "Base plugin to apply a header to files, typically a license"
+            tags = ["gradle", "plugin", "license"]
         }
 
-        licenseReportPlugin {
+        create("licenseReportPlugin") {
+            id = "com.github.hierynomus.license-report"
+            implementationClass = "com.hierynomus.gradle.license.LicenseReportingPlugin"
             displayName = "License Report plugin for Gradle"
             description = "Reports over licenses"
-            tags = [ "gradle", "plugin", "license", "report" ]
+            tags = ["gradle", "plugin", "license", "report"]
         }
-    }
-}
-
-if (!System.env.containsKey("JENKINS_URL")) {
-    def javaVersion = System.properties['java.version']
-    if (JavaVersion.toVersion(javaVersion) != project.targetCompatibility) {
-//        throw new GradleException("Expected Java version ${project.targetCompatibility} but running with $javaVersion")
     }
 }

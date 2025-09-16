@@ -21,13 +21,14 @@ import nl.javadude.gradle.plugins.license.maven.AbstractLicenseMojo
 import nl.javadude.gradle.plugins.license.maven.CallbackWithFailure
 import nl.javadude.gradle.plugins.license.maven.LicenseCheckMojo
 import nl.javadude.gradle.plugins.license.maven.LicenseFormatMojo
+import org.gradle.api.Action
 import org.gradle.api.GradleException
 import org.gradle.api.NamedDomainObjectContainer
+import org.gradle.api.Project
 import org.gradle.api.file.FileCollection
 import org.gradle.api.tasks.*
 
 import javax.inject.Inject
-
 /**
  * Task to back License. Using convention of naming Task types with just their name, which makes calls
  * like tasks.withType(License) nicer, consistent with most internal Gradle tasks.
@@ -40,36 +41,43 @@ class License extends SourceTask implements VerificationTask {
     /**
      * Whether or not to allow the build to continue if there are warnings.
      */
-    @Input boolean ignoreFailures
+    @Input
+    boolean ignoreFailures
 
     /**
      * Check determines if we doing mutation on the files or just looking
      */
-    @Input boolean check
+    @Input
+    boolean check
 
     /**
      * Whether to create new files which have changes or to make them inline
      */
-    @Input boolean dryRun = false
+    @Input
+    boolean dryRun = false
 
     /**
      * Whether to skip file where a header has been detected
      */
-    @Input boolean skipExistingHeaders = false
+    @Input
+    boolean skipExistingHeaders = false
 
     // TODO useDefaultExcludes, not necessary because we're using source sets
 
     /**
      * @link {AbstractLicenseMojo.useDefaultMappings}
      */
-    @Input boolean useDefaultMappings
+    @Input
+    boolean useDefaultMappings
 
-    @Input boolean strictCheck
+    @Input
+    boolean strictCheck
 
     /**
      * The encoding used to open files
      */
-    @Input String encoding
+    @Input
+    String encoding
 
     @Optional
     @InputFile
@@ -97,12 +105,16 @@ class License extends SourceTask implements VerificationTask {
     Map<String, String> inheritedProperties
 
     @Optional
-    @Input Map<String, String> inheritedMappings
+    @Input
+    Map<String, String> inheritedMappings
 
     // Container for all custom header definitions
     @Optional
     @Nested
     NamedDomainObjectContainer<HeaderDefinitionBuilder> headerDefinitions
+
+    @Internal
+    final Project proj = project
 
     @Inject
     @Deprecated
@@ -125,9 +137,9 @@ class License extends SourceTask implements VerificationTask {
         }
         CallbackWithFailure callback
         if (isCheck()) {
-            callback = new LicenseCheckMojo(getProject().rootDir, isSkipExistingHeaders())
+            callback = new LicenseCheckMojo(proj.rootDir, isSkipExistingHeaders())
         } else {
-            callback = new LicenseFormatMojo(getProject().rootDir, isDryRun(), isSkipExistingHeaders())
+            callback = new LicenseFormatMojo(proj.rootDir, isDryRun(), isSkipExistingHeaders())
         }
 
         Map<String, String> initial = combineVariables()
@@ -135,9 +147,14 @@ class License extends SourceTask implements VerificationTask {
 
         URI uri = resolveURI()
 
-        new AbstractLicenseMojo(validHeaders, getProject().rootDir, initial, isDryRun(), isSkipExistingHeaders(), isUseDefaultMappings(), isStrictCheck(), uri, source, combinedMappings, getEncoding(), buildHeaderDefinitions())
-            .execute(callback)
-
+        def l = new LinkedList()
+        def it = validHeaders.iterator()
+        while (it.hasNext()) {
+            l.add(it.next())
+        }
+        new AbstractLicenseMojo(l, proj.rootDir, initial, isDryRun(), isSkipExistingHeaders(), isUseDefaultMappings(), isStrictCheck(), uri, source, combinedMappings, getEncoding(), buildHeaderDefinitions())
+                .execute(callback)
+        
         altered = callback.getAffected()
         didWork = !altered.isEmpty()
 
@@ -161,7 +178,7 @@ class License extends SourceTask implements VerificationTask {
     // Use properties on this task over the ones from the extension
     private Map combineVariables() {
         Map<String, String> initial = new HashMap<String, String>()
-        if (getInheritedProperties() != null ) { // Convention will pull these from the extension
+        if (getInheritedProperties() != null) { // Convention will pull these from the extension
             initial.putAll(getInheritedProperties())
         }
         initial.putAll(ext.properties)
@@ -169,7 +186,7 @@ class License extends SourceTask implements VerificationTask {
     }
 
     // Setup mappings
-    Map<String,String> combinedMappings() {
+    Map<String, String> combinedMappings() {
         Map<String, String> combinedMappings = new HashMap<String, String>()
         if (isUseDefaultMappings()) {
             // Sprinkle in some other well known types, which maven-license-plugin doesn't have
@@ -192,7 +209,7 @@ class License extends SourceTask implements VerificationTask {
 
     List<HeaderDefinition> buildHeaderDefinitions() {
         List<HeaderDefinition> definitions = new ArrayList<>()
-        getHeaderDefinitions().all { headerDefinition ->
+        getHeaderDefinitions().configureEach { headerDefinition ->
             logger.debug("Adding extra header definition ${headerDefinition.toString()}")
             definitions.add(headerDefinition.build())
         }
@@ -211,11 +228,9 @@ class License extends SourceTask implements VerificationTask {
         internalMappings.putAll(provided)
     }
 
-    void mapping(Closure closure) {
-        Map<String,String> tmpMap = new HashMap<String,String>()
-        closure.delegate = tmpMap
-        closure.resolveStrategy = Closure.DELEGATE_FIRST
-        closure()
+    void mapping(Action<Map<String, String>> action) {
+        Map<String, String> tmpMap = new HashMap<>()
+        action.execute(tmpMap)
         internalMappings.putAll(tmpMap)
     }
 }

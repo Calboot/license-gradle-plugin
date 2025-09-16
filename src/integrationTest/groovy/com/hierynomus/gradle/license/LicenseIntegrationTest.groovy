@@ -17,23 +17,14 @@
 
 package com.hierynomus.gradle.license
 
-import com.google.common.collect.Iterables
+
 import com.google.common.io.Files
-import com.hierynomus.gradle.license.LicenseBasePlugin
 import nebula.test.IntegrationSpec
 import nebula.test.functional.ExecutionResult
-import nl.javadude.gradle.plugins.license.header.HeaderDefinitionBuilder
-import org.gradle.api.Project
-import org.gradle.testfixtures.ProjectBuilder
-import org.gradle.testkit.runner.GradleRunner
-import org.junit.After
-import org.junit.Before
-import org.junit.Test
-import spock.lang.Specification
-import spock.lang.TempDir
 
 class LicenseIntegrationTest extends IntegrationSpec {
     File license
+
     def setup() {
         buildFile << """
     plugins {
@@ -248,10 +239,10 @@ key2 = value2
         ExecutionResult r = runTasksSuccessfully("licenseFormatMain")
 
         then:
-        javaFile.text == '''/**
+        javaFile.text == '''/*
  * This is a sample license created in ${year}
  */
-public class Test {
+class Test {
         static { System.out.println("Hello") }
 }
 '''
@@ -285,7 +276,7 @@ tasks.licenseFormatMain.mapping("java", "bohemian_rhapsody")
  Pulled my trigger, now he's dead.
  Mama, life had just begun,
 But now I've gone and thrown it all away.
-public class Test {
+class Test {
         static { System.out.println("Hello") }
 }
 '''
@@ -339,7 +330,7 @@ tasks.licenseMain {
 //    }
 //
 
-     File createLicenseFile(String content) {
+    File createLicenseFile(String content) {
         File file = file("LICENSE")
         file.text = content
         file
@@ -351,7 +342,7 @@ tasks.licenseMain {
 
     File createJavaFile() {
         File file = file("src/main/java/Test.java")
-        file << '''public class Test {
+        file << '''class Test {
         static { System.out.println("Hello") }
 }
 '''
@@ -364,7 +355,7 @@ keyB = valueB
 '''
     }
 
-    public File createFreemarkerShellFile() {
+    File createFreemarkerShellFile() {
         File file = file("src/main/resources/prop.sh.ftl")
         file << '''#!/bin/bash
 echo "Hello world!"
@@ -379,7 +370,7 @@ key2 = value2
 '''
     }
 
-    public File createPropertiesFileWithHeader() {
+    File createPropertiesFileWithHeader() {
         File file = new File(projectDir, "src/main/resources/header.properties")
         Files.createParentDirs(file);
         file << '''# This is a sample license created in 2012

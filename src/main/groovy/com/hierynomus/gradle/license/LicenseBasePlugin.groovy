@@ -17,12 +17,12 @@
 
 package com.hierynomus.gradle.license
 
+import com.hierynomus.gradle.license.tasks.LicenseCheck
+import com.hierynomus.gradle.license.tasks.LicenseFormat
 import nl.javadude.gradle.plugins.license.License
 import nl.javadude.gradle.plugins.license.LicenseExtension
 import nl.javadude.gradle.plugins.license.PluginHelper
 import nl.javadude.gradle.plugins.license.header.HeaderDefinitionBuilder
-import com.hierynomus.gradle.license.tasks.LicenseCheck
-import com.hierynomus.gradle.license.tasks.LicenseFormat
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.logging.Logger
@@ -48,7 +48,7 @@ class LicenseBasePlugin implements Plugin<Project> {
         extension = createExtension()
 
         project.plugins.with {
-            withType(JavaBasePlugin) {
+            withType(JavaBasePlugin).configureEach {
                 configureJava()
             }
 
@@ -96,7 +96,7 @@ class LicenseBasePlugin implements Plugin<Project> {
      * @param task
      */
     protected void configureTaskRule() {
-        project.tasks.withType(License) { License task ->
+        project.tasks.withType(License).configureEach { License task ->
             logger.info("Applying license defaults to task: ${task.path}");
             configureTaskDefaults(task)
         }
@@ -140,12 +140,12 @@ class LicenseBasePlugin implements Plugin<Project> {
             def sourceSetTaskName = "${LICENSE_TASK_BASE_NAME}${taskInfix}${sourceSet.name.capitalize()}"
             logger.info("Adding ${sourceSetTaskName} task for sourceSet ${sourceSet.name}");
 
-            License checkTask = project.tasks.create(sourceSetTaskName, LicenseCheck)
+            License checkTask = project.tasks.register(sourceSetTaskName, LicenseCheck).get()
             configureForSourceSet(sourceSet, checkTask, sourceSetSources)
 
             // Add independent license task, which will perform format
             def sourceSetFormatTaskName = "${FORMAT_TASK_BASE_NAME}${taskInfix}${sourceSet.name.capitalize()}"
-            License formatTask = project.tasks.create(sourceSetFormatTaskName, LicenseFormat)
+            License formatTask = project.tasks.register(sourceSetFormatTaskName, LicenseFormat).get()
             configureForSourceSet(sourceSet, formatTask, sourceSetSources)
 
             // Add independent clean task to remove headers
@@ -153,7 +153,7 @@ class LicenseBasePlugin implements Plugin<Project> {
         }
     }
 
-    protected void configureForSourceSet(sourceSet, License task, Closure<Iterable<File>> sourceSetSources) {
+    protected static void configureForSourceSet(sourceSet, License task, Closure<Iterable<File>> sourceSetSources) {
         task.with {
             // Explicitly set description
             description = "Scanning license on ${sourceSet.name} files"

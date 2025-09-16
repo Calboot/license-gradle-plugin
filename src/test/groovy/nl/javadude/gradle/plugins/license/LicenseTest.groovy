@@ -28,15 +28,15 @@ class LicenseTest {
     License task
 
     @Before
-    public void setupProject() {
+    void setupProject() {
         Project project = ProjectBuilder.builder().withProjectDir(new File("testProject")).build()
         project.apply plugin: 'java'
-        def plugin = project.plugins.apply(LicenseBasePlugin)
-        task = project.tasks['licenseMain']
+        project.plugins.apply(LicenseBasePlugin)
+        task = project.tasks.named('licenseMain').get() as License
     }
 
     @Test
-    public void shoudUseUriHeader() {
+    void shouldUseUriHeader() {
         def uri = new URI("https://www.gnu.org/licenses/lgpl.txt")
         def file = new File('LICENSE')
 

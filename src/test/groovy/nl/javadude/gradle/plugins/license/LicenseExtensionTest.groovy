@@ -17,6 +17,7 @@
 
 package nl.javadude.gradle.plugins.license
 
+import org.gradle.api.Action
 import org.junit.Before
 import org.junit.Test
 
@@ -24,17 +25,17 @@ class LicenseExtensionTest {
     LicenseExtension extension;
 
     @Before
-    public void setupProject() {
+    void setupProject() {
         extension = new LicenseExtension();
     }
 
     @Test
-    public void ableToConstruct() {
+    void ableToConstruct() {
         assert extension != null;
     }
 
     @Test
-    public void ableToAddSimpleMapping() {
+    void ableToAddSimpleMapping() {
         extension.mapping('js', 'JAVA')
         assert extension.internalMappings.containsKey('js')
 
@@ -43,20 +44,20 @@ class LicenseExtensionTest {
     }
 
     @Test
-    public void ableToAddMapMapping() {
-        extension.mapping(['js':'JAVA', 'java':'JAVA'])
-        extension.mapping groovy:'JAVA' 
+    void ableToAddMapMapping() {
+        extension.mapping(['js': 'JAVA', 'java': 'JAVA'])
+        extension.mapping groovy: 'JAVA'
         assert extension.internalMappings.containsKey('js')
         assert extension.internalMappings.containsKey('java')
         assert extension.internalMappings.containsKey('groovy')
     }
 
     @Test
-    public void ableToAddClosureMapping() {
+    void ableToAddClosureMapping() {
         extension.mapping {
-            put('js', 'JAVA')
-            put 'java', 'JAVA'
-            groovy = 'JAVA'
+            it.put('js', 'JAVA')
+            it.put 'java', 'JAVA'
+            it.groovy = 'JAVA'
         }
         assert extension.internalMappings.containsKey('js')
         assert extension.internalMappings.containsKey('java')
@@ -64,7 +65,7 @@ class LicenseExtensionTest {
     }
 
     @Test
-    public void ableToAddGStringMapping() {
+    void ableToAddGStringMapping() {
         def var = 'VA'
         extension.mapping('js', "JA${var}")
         assert extension.internalMappings.containsKey('js')
